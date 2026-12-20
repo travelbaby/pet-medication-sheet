@@ -62,7 +62,7 @@
       </div>
       <svg class="l-header__icon" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="68" rx="22" ry="17"/><ellipse cx="20" cy="45" rx="10" ry="14" transform="rotate(-20 20 45)"/><ellipse cx="40" cy="32" rx="10" ry="15" transform="rotate(-7 40 32)"/><ellipse cx="62" cy="32" rx="10" ry="15" transform="rotate(7 62 32)"/><ellipse cx="81" cy="45" rx="10" ry="14" transform="rotate(20 81 45)"/></svg>
       <h1>ペットの投薬スケジュール表ジェネレータ</h1>
-      <p class="l-header__description">お薬の名前と時間を入れるだけで、印刷できるチェックシートがすぐに作れます。空欄のまま印刷して手書きもできます。<br>冷蔵庫に貼って家族で共有したり、旅行や外出で預けるときに引き継ぎ用として渡すと、「あげ忘れ・二重あげ」が防げて安心です。</p>
+      <p class="l-header__description">お薬の名前と時間を入れるだけで、印刷できるチェックシートがすぐに作れます。空欄のまま印刷して手書きもできます。<br>家族で共有したり、旅行や外出で預けるときに引き継ぎ用として渡すと、「あげ忘れ・二重あげ」が防げて安心です。</p>
       <ul class="p-benefits">
         <li>会員登録不要</li>
         <li>家族・シッターへの引き継ぎに</li>
@@ -87,14 +87,14 @@
             <thead>
               <tr>
                 <th scope="col">日付</th>
-                <th scope="col">朝<span class="p-sheet__med-name">お薬A</span></th>
-                <th scope="col">晩<span class="p-sheet__med-name">お薬A</span></th>
+                <th scope="col">朝</th>
+                <th scope="col">晩</th>
                 <th scope="col">体調メモ</th>
               </tr>
             </thead>
             <tbody>
-              <tr><th scope="row">1/1</th><td>□</td><td>□</td><td></td></tr>
-              <tr><th scope="row">1/2</th><td>□</td><td>□</td><td></td></tr>
+              <tr><th scope="row">1/1</th><td>□ <mark class="p-sheet__meal--before">食前</mark> お薬A<br>□ 食後 お薬B</td><td>□ お薬A</td><td></td></tr>
+              <tr><th scope="row">1/2</th><td>□ <mark class="p-sheet__meal--before">食前</mark> お薬A<br>□ 食後 お薬B</td><td>□ お薬A</td><td></td></tr>
             </tbody>
           </table>
           <p class="c-note">印刷したシートは、投薬後にチェック欄へ印をつけて使います。</p>
@@ -158,7 +158,7 @@
             </select>
           </div>
         </div>
-        <p class="c-note" id="dateHelp">初期値は今日です。「0103」「2027年1月3日」などでも入力でき、年を省略すると次に来る日付の年を補います。空欄は手書き用です。1か月は指定月の1日〜末日を表示し、空欄なら31日分です。</p>
+        <p class="c-note" id="dateHelp">初期値は今日です。年を省略すると次に来る日付の年を補います。空欄は手書き用です。<br>1か月は指定月の1日〜末日を表示し、空欄なら31日分です。</p>
 
         <h2 class="c-card__heading c-card__heading--next">2. お薬の情報</h2>
         <div id="meds"></div>
@@ -181,12 +181,70 @@
             <fieldset class="p-medication__fieldset">
               <legend class="c-label">あげる時間</legend>
               <div class="p-medication__times">
-                <label><input type="checkbox" value="朝">朝</label>
-                <label><input type="checkbox" value="昼">昼</label>
-                <label><input type="checkbox" value="晩">晩</label>
-                <label><input type="checkbox" value="寝る前">寝る前</label>
+                <div class="p-medication__time-group">
+                  <label><input type="checkbox" value="朝食前">朝食前</label>
+                  <label><input type="checkbox" value="朝">朝</label>
+                  <label><input type="checkbox" value="朝食後">朝食後</label>
+                </div>
+                <div class="p-medication__time-group">
+                  <label><input type="checkbox" value="昼食前">昼食前</label>
+                  <label><input type="checkbox" value="昼">昼</label>
+                  <label><input type="checkbox" value="昼食後">昼食後</label>
+                </div>
+                <div class="p-medication__time-group">
+                  <label><input type="checkbox" value="夕食前">夕食前</label>
+                  <label><input type="checkbox" value="晩">晩</label>
+                  <label><input type="checkbox" value="夕食後">夕食後</label>
+                </div>
+                <div class="p-medication__time-group">
+                  <label><input type="checkbox" value="寝る前">寝る前</label>
+                </div>
               </div>
+              <p class="c-note">食前・食後の指定がなければ、朝・昼・晩を選んでください。</p>
             </fieldset>
+            <details class="p-medication__details">
+              <summary class="p-medication__summary">詳細設定（毎日）</summary>
+              <div class="p-medication__settings">
+                <label class="c-row__item">
+                  <span class="c-label">投薬頻度</span>
+                  <select class="p-medication__frequency">
+                    <option value="daily">毎日</option>
+                    <option value="alternate">1日おき</option>
+                    <option value="weekdays">曜日指定</option>
+                    <option value="date">日付指定（1回のみ）</option>
+                  </select>
+                </label>
+                <fieldset class="p-medication__fieldset p-medication__weekdays" hidden>
+                  <legend class="c-label">投薬する曜日（複数選択可）</legend>
+                  <div class="p-medication__time-group">
+                    <label><input type="checkbox" value="1">月</label>
+                    <label><input type="checkbox" value="2">火</label>
+                    <label><input type="checkbox" value="3">水</label>
+                    <label><input type="checkbox" value="4">木</label>
+                    <label><input type="checkbox" value="5">金</label>
+                    <label><input type="checkbox" value="6">土</label>
+                    <label><input type="checkbox" value="0">日</label>
+                  </div>
+                </fieldset>
+                <label class="p-medication__date-wrap" hidden>
+                  <span class="c-label">投薬する日付</span>
+                  <input type="date" class="p-medication__date" min="0001-01-01" max="9999-12-31">
+                </label>
+                <div class="p-medication__period">
+                  <div class="c-row">
+                    <label class="c-row__item">
+                      <span class="c-label">開始日（任意）</span>
+                      <input type="date" class="p-medication__start" min="0001-01-01" max="9999-12-31">
+                    </label>
+                    <label class="c-row__item">
+                      <span class="c-label">期間（日数・任意）</span>
+                      <input type="text" class="p-medication__duration" inputmode="numeric" placeholder="例：5">
+                    </label>
+                  </div>
+                  <p class="c-note">開始日が空欄ならシートの初日から、日数が空欄ならシートの終了日まで。1日おきの場合は開始日が投薬日になります。日数は投薬しない日も含めた期間です。</p>
+                </div>
+              </div>
+            </details>
           </div>
         </template>
         <button type="button" class="c-button c-button--add" id="addMed">＋ お薬を追加する</button>
@@ -234,6 +292,7 @@
           </div>
           <p class="p-sheet__meta" id="sheetMeta"></p>
         </div>
+        <p class="c-note p-sheet__schedule-note" id="scheduleNote" hidden>― は投薬予定なし（チェック不要）</p>
         <p class="c-note p-sheet__scroll-note" id="scrollNote" hidden>表は横にスクロールできます。</p>
         <div class="p-sheet__table-wrap" id="sheetTable" role="region" aria-label="投薬チェック表" tabindex="0"></div>
         <div class="p-sheet__print-tables" id="printTables"></div>

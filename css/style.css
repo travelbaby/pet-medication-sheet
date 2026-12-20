@@ -82,6 +82,7 @@ button {
 }
 
 input[type="text"],
+input[type="date"],
 select,
 textarea {
   width: 100%;
@@ -597,16 +598,23 @@ textarea {
 }
 
 .p-medication__times {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 10px;
 }
 
-.p-medication__times label {
+.p-medication__time-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.p-medication__times label,
+.p-medication__weekdays label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 14px;
+  padding: 6px 10px;
   border: 1px solid var(--control-line);
   border-radius: 999px;
   background: var(--card);
@@ -615,18 +623,55 @@ textarea {
   min-height: 36px;
 }
 
-.p-medication__times label:has(input:checked) {
+.p-medication__times label:has(input:checked),
+.p-medication__weekdays label:has(input:checked) {
   border-color: var(--accent-strong);
   background: var(--accent-soft);
   font-weight: 700;
 }
 
-.p-medication__times input {
+.p-medication__times input,
+.p-medication__weekdays input {
   flex: none;
   width: 18px;
   height: 18px;
   margin: 0;
   accent-color: var(--accent-strong);
+}
+
+.p-medication__details {
+  margin-top: 14px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+
+.p-medication__summary {
+  width: fit-content;
+  padding: 4px 0;
+  color: var(--accent-strong);
+  font-size: .85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.p-medication__settings {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+  min-width: 0;
+}
+
+.p-medication__weekdays {
+  margin: 0;
+}
+
+.p-medication__weekdays label {
+  padding-inline: 10px;
+}
+
+.p-sheet__schedule-note {
+  margin: 0 0 6px;
+  font-size: .8rem;
 }
 
 .p-sheet__header,
@@ -674,6 +719,22 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+.p-sheet__table--generated {
+  --date-column-width: 88px;
+  --check-column-width: 144px;
+  --memo-column-min-width: 120px;
+  table-layout: fixed;
+  min-width: calc(var(--date-column-width) + var(--check-column-width) * var(--medication-column-count) + var(--memo-column-min-width));
+}
+
+.p-sheet__col--date {
+  width: var(--date-column-width);
+}
+
+.p-sheet__col--medication {
+  width: var(--check-column-width);
+}
+
 .p-sheet__table th,
 .p-sheet__table td {
   padding: 8px 6px;
@@ -693,20 +754,59 @@ textarea {
   white-space: nowrap;
 }
 
-.p-sheet__time,
-.p-sheet__med-name {
-  display: block;
-  min-height: 1.4em;
+.p-sheet__table--generated th[scope="row"],
+.p-sheet__table--generated thead th:not(:last-child) {
+  padding-inline: 4px;
 }
 
-.p-sheet__med-name {
-  color: var(--muted);
-  font-size: .8rem;
+.p-sheet__table--generated th[scope="row"] {
+  font-size: .85rem;
 }
 
-.p-sheet__check {
-  color: var(--muted);
-  font-size: 1.1rem;
+.p-sheet__table .p-sheet__check {
+  vertical-align: top;
+  text-align: left;
+  font-size: .85rem;
+  line-height: 1.4;
+}
+
+.p-sheet__check-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.p-sheet__check-item {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+
+.p-sheet__check-item--inactive {
+  background: #eee;
+  color: #555;
+  border-radius: 2px;
+}
+
+.p-sheet__check-box {
+  flex: none;
+  font-size: 1em;
+}
+
+.p-sheet__check-box:only-child {
+  margin-inline: auto;
+}
+
+.p-sheet__meal--before {
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: var(--accent-strong);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .p-sheet__print-tables {
@@ -856,7 +956,12 @@ textarea {
 
   .p-sheet__header {
     break-inside: avoid;
-    margin-bottom: 8px;
+    margin-bottom: 6px;
+  }
+
+  .p-sheet__photo {
+    width: 44px;
+    height: 44px;
   }
 
   .p-sheet__print-tables {
@@ -873,6 +978,17 @@ textarea {
     line-height: 1.35;
   }
 
+  .p-sheet__table--generated {
+    --print-content-width: 273mm;
+    --date-column-width: 22mm;
+    --check-column-width: min(48mm, calc((var(--print-content-width) * .72 - var(--date-column-width)) / var(--medication-column-count)));
+    min-width: 0;
+  }
+
+  .p-sheet[data-orientation="portrait"] .p-sheet__table--generated {
+    --print-content-width: 186mm;
+  }
+
   .p-sheet__table thead {
     display: table-header-group;
   }
@@ -883,7 +999,7 @@ textarea {
 
   .p-sheet__table th,
   .p-sheet__table td {
-    padding: 3px 4px;
+    padding: 2px 4px;
     border-color: #777;
     white-space: normal;
   }
@@ -896,15 +1012,14 @@ textarea {
   }
 
   .p-sheet__table th[scope="row"] {
-    white-space: normal;
+    font-size: 9pt;
+    white-space: nowrap;
   }
 
-  .p-sheet__table thead th:first-child {
-    width: 15%;
-  }
-
-  .p-sheet__table thead th:last-child {
-    width: 16%;
+  .p-sheet__table--generated th[scope="row"],
+  .p-sheet__table--generated thead th:not(:last-child),
+  .p-sheet__table--generated .p-sheet__check {
+    padding-inline: 3px;
   }
 
   .p-sheet__table .p-sheet__print-context td {
@@ -916,30 +1031,53 @@ textarea {
     padding: 0 0 5px;
   }
 
-  .p-sheet__time,
-  .p-sheet__med-name {
-    min-height: 1.25em;
-  }
-
-  .p-sheet__med-name,
-  .p-sheet__check,
   .p-sheet__meta {
     color: #333;
   }
 
-  .p-sheet__check {
-    font-size: 12pt;
-    line-height: 1.35;
+  .p-sheet__table .p-sheet__check {
+    font-size: 9pt;
+    line-height: 1.25;
+  }
+
+  .p-sheet__check-list {
+    gap: 2px;
+  }
+
+  .p-sheet__check-item {
+    gap: 3px;
+  }
+
+  .p-sheet__check-item--inactive {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .p-sheet__schedule-note {
+    font-size: 8pt;
+    line-height: 1.3;
+    margin-bottom: 4px;
+  }
+
+  .p-sheet__check-box {
+    font-size: 10.5pt;
+    line-height: 1;
+  }
+
+  .p-sheet__meal--before {
+    font-size: 11px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .p-sheet__memo {
-    margin-top: 10px;
+    margin-top: 8px;
     line-height: 1.4;
     break-inside: avoid;
   }
 
   .p-sheet__memo-lines {
-    min-height: 48px;
+    min-height: 36px;
     padding: 6px 10px;
   }
 }
