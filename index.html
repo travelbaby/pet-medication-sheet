@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ペットの投薬スケジュール表ジェネレータ｜無料で印刷できるお薬チェックシート</title>
+<meta name="description" content="犬・猫のお薬の名前と時間を入れるだけで、印刷できる投薬チェックシートを作れる無料ツール。会員登録不要。シニアペットの投薬管理や、家族・ペットシッターへの引き継ぎに。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ペットの投薬スケジュール表ジェネレータ｜無料で印刷できるお薬チェックシート">
+<meta property="og:description" content="お薬の名前と時間を入れるだけで、印刷できるチェックシートがすぐに作れます。会員登録不要。家族・シッターへの引き継ぎに便利です。">
+<meta property="og:url" content="https://travelbaby.github.io/pet-medication-sheet/">
+<meta property="og:site_name" content="ペットの投薬スケジュール表ジェネレータ">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:image" content="https://travelbaby.github.io/pet-medication-sheet/images/ogp.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="犬と猫のイラストとペットの投薬スケジュール表ジェネレータのタイトル">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://travelbaby.github.io/pet-medication-sheet/images/ogp.png">
+<meta name="twitter:image:alt" content="犬と猫のイラストとペットの投薬スケジュール表ジェネレータのタイトル">
+<link rel="canonical" href="https://travelbaby.github.io/pet-medication-sheet/">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "ペットの投薬スケジュール表ジェネレータ",
+  "description": "ペットの投薬チェックシートを無料で作成し、印刷・PDF保存や共有ができるウェブツールです。",
+  "url": "https://travelbaby.github.io/pet-medication-sheet/",
+  "inLanguage": "ja",
+  "applicationCategory": "UtilitiesApplication",
+  "browserRequirements": "JavaScriptが有効なウェブブラウザ",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": 0,
+    "priceCurrency": "JPY"
+  }
+}
+</script>
+<link rel="icon" href="images/favicon.ico" type="image/x-icon" sizes="16x16 32x32 48x48">
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png" sizes="180x180">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/main.js" defer></script>
+</head>
+
+<body>
+  <div class="l-container">
+    <header class="l-header">
+      <div class="p-theme">
+        <span class="p-theme__label" id="themeLabel">テーマカラーを選ぶ：</span>
+        <div class="p-theme__swatches" role="group" aria-labelledby="themeLabel">
+          <button type="button" class="p-theme__swatch" data-theme="orange" aria-label="オレンジ" aria-pressed="true"></button>
+          <button type="button" class="p-theme__swatch" data-theme="green" aria-label="グリーン" aria-pressed="false"></button>
+          <button type="button" class="p-theme__swatch" data-theme="blue" aria-label="ブルー" aria-pressed="false"></button>
+          <button type="button" class="p-theme__swatch" data-theme="pink" aria-label="ピンク" aria-pressed="false"></button>
+          <button type="button" class="p-theme__swatch" data-theme="purple" aria-label="パープル" aria-pressed="false"></button>
+          <button type="button" class="p-theme__swatch" data-theme="brown" aria-label="ブラウン" aria-pressed="false"></button>
+        </div>
+      </div>
+      <svg class="l-header__icon" viewBox="0 0 100 100" aria-hidden="true"><ellipse cx="50" cy="68" rx="22" ry="17"/><ellipse cx="20" cy="45" rx="10" ry="14" transform="rotate(-20 20 45)"/><ellipse cx="40" cy="32" rx="10" ry="15" transform="rotate(-7 40 32)"/><ellipse cx="62" cy="32" rx="10" ry="15" transform="rotate(7 62 32)"/><ellipse cx="81" cy="45" rx="10" ry="14" transform="rotate(20 81 45)"/></svg>
+      <h1>ペットの投薬スケジュール表ジェネレータ</h1>
+      <p class="l-header__description">お薬の名前と時間を入れるだけで、印刷できるチェックシートがすぐに作れます。空欄のまま印刷して手書きもできます。<br>冷蔵庫に貼って家族で共有したり、旅行や外出で預けるときに引き継ぎ用として渡すと、「あげ忘れ・二重あげ」が防げて安心です。</p>
+      <ul class="p-benefits">
+        <li>会員登録不要</li>
+        <li>家族・シッターへの引き継ぎに</li>
+        <li>印刷・PDF保存OK</li>
+      </ul>
+    </header>
+
+    <main>
+      <noscript><p class="c-notice">シートを作成するには、ブラウザのJavaScriptを有効にしてください。</p></noscript>
+      <p id="restoreNotice" class="c-notice" role="status" hidden></p>
+
+      <details class="p-guide">
+        <summary class="p-guide__summary">使い方・完成例を見る</summary>
+        <div class="p-guide__content">
+          <ol class="p-guide__steps">
+            <li>ペットの情報・開始日・期間を入力します。空欄でも作成できます。</li>
+            <li>お薬の名前・量・時間を入力し、「シートを作る」を押します。</li>
+            <li>用紙の向きを選んで印刷・PDF保存するか、共有リンクをコピーします。</li>
+          </ol>
+          <table class="p-sheet__table p-guide__example">
+            <caption>完成例（架空の入力内容）</caption>
+            <thead>
+              <tr>
+                <th scope="col">日付</th>
+                <th scope="col">朝<span class="p-sheet__med-name">お薬A</span></th>
+                <th scope="col">晩<span class="p-sheet__med-name">お薬A</span></th>
+                <th scope="col">体調メモ</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">1/1</th><td>□</td><td>□</td><td></td></tr>
+              <tr><th scope="row">1/2</th><td>□</td><td>□</td><td></td></tr>
+            </tbody>
+          </table>
+          <p class="c-note">印刷したシートは、投薬後にチェック欄へ印をつけて使います。</p>
+        </div>
+      </details>
+
+      <form class="c-card p-form" id="formCard" novalidate>
+        <h2 class="c-card__heading">1. ペットの情報</h2>
+        <div class="c-row">
+          <div class="c-row__item">
+            <label class="c-label" for="petName">名前</label>
+            <input type="text" id="petName" placeholder="例：ぽち">
+          </div>
+          <div class="c-row__item">
+            <label class="c-label" for="petType">種類</label>
+            <select id="petType">
+              <option value="" selected>指定しない</option>
+              <option value="犬">犬</option>
+              <option value="猫">猫</option>
+              <option value="その他">その他</option>
+            </select>
+            <div class="p-form__other" id="petTypeOtherWrap" hidden>
+              <label class="c-label" for="petTypeOther">その他の種類</label>
+              <input type="text" id="petTypeOther" placeholder="例：うさぎ">
+            </div>
+          </div>
+          <div class="c-row__item">
+            <label class="c-label" for="startDate">開始日</label>
+            <div class="p-form__date-control">
+              <input type="text" id="startDate" inputmode="numeric" placeholder="例：0103" aria-describedby="dateHelp dateInputNotice">
+              <button type="button" class="p-form__date-toggle" id="datePickerButton" aria-label="カレンダーから開始日を選ぶ" aria-haspopup="dialog" aria-expanded="false" aria-controls="datePickerPanel">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-12 5h2m4 0h2"/></svg>
+              </button>
+              <div class="p-form__calendar" id="datePickerPanel" role="dialog" aria-label="開始日を選ぶカレンダー" hidden>
+                <div class="p-form__calendar-header">
+                  <button type="button" class="p-form__calendar-nav" id="calendarPrev" aria-label="前の月">‹</button>
+                  <strong id="calendarMonth" aria-live="polite"></strong>
+                  <button type="button" class="p-form__calendar-nav" id="calendarNext" aria-label="次の月">›</button>
+                </div>
+                <table class="p-form__calendar-table" aria-label="日付">
+                  <thead>
+                    <tr><th scope="col">日</th><th scope="col">月</th><th scope="col">火</th><th scope="col">水</th><th scope="col">木</th><th scope="col">金</th><th scope="col">土</th></tr>
+                  </thead>
+                  <tbody id="calendarDays"></tbody>
+                </table>
+                <div class="p-form__calendar-footer">
+                  <button type="button" class="p-form__calendar-action" id="calendarClear">日付を消す</button>
+                  <button type="button" class="p-form__calendar-action" id="calendarToday">今日</button>
+                </div>
+              </div>
+            </div>
+            <p class="c-note p-form__date-notice" id="dateInputNotice" role="status" hidden></p>
+          </div>
+          <div class="c-row__item">
+            <label class="c-label" for="days">期間</label>
+            <select id="days">
+              <option value="7">1週間</option>
+              <option value="14" selected>2週間</option>
+              <option value="21">3週間</option>
+              <option value="month">1か月</option>
+            </select>
+          </div>
+        </div>
+        <p class="c-note" id="dateHelp">初期値は今日です。「0103」「2027年1月3日」などでも入力でき、年を省略すると次に来る日付の年を補います。空欄は手書き用です。1か月は指定月の1日〜末日を表示し、空欄なら31日分です。</p>
+
+        <h2 class="c-card__heading c-card__heading--next">2. お薬の情報</h2>
+        <div id="meds"></div>
+        <template id="medTemplate">
+          <div class="p-medication">
+            <div class="p-medication__header">
+              <strong class="p-medication__title"></strong>
+              <button type="button" class="c-button c-button--remove" data-remove-med>削除</button>
+            </div>
+            <div class="c-row">
+              <div class="c-row__item">
+                <label class="c-label" data-label="medName">薬の名前</label>
+                <input type="text" class="p-medication__name" placeholder="例：心臓の薬">
+              </div>
+              <div class="c-row__item">
+                <label class="c-label" data-label="medAmount">量</label>
+                <input type="text" class="p-medication__amount" placeholder="例：1錠">
+              </div>
+            </div>
+            <fieldset class="p-medication__fieldset">
+              <legend class="c-label">あげる時間</legend>
+              <div class="p-medication__times">
+                <label><input type="checkbox" value="朝">朝</label>
+                <label><input type="checkbox" value="昼">昼</label>
+                <label><input type="checkbox" value="晩">晩</label>
+                <label><input type="checkbox" value="寝る前">寝る前</label>
+              </div>
+            </fieldset>
+          </div>
+        </template>
+        <button type="button" class="c-button c-button--add" id="addMed">＋ お薬を追加する</button>
+        <p class="c-note">薬の名前や時間を空欄のまま作成すると、印刷後に手書きできます。</p>
+
+        <div class="p-form__memo">
+          <label class="c-label" for="memo">メモ（かかりつけ病院・注意点など）</label>
+          <textarea id="memo" rows="3" placeholder="例：○○動物病院 03-xxxx-xxxx／食後にあげる"></textarea>
+        </div>
+
+        <h2 class="c-card__heading c-card__heading--next">3. ペットの写真（任意）</h2>
+        <label class="c-label" for="petPhoto">写真を選ぶとシートに入ります</label>
+        <div class="p-form__photo">
+          <img class="p-form__photo-preview" id="photoPreview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="72" height="72" alt="ペットの写真プレビュー" hidden>
+          <input type="file" id="petPhoto" accept="image/*">
+          <button type="button" class="c-button c-button--remove" id="removePhoto" hidden>写真を削除</button>
+        </div>
+        <p class="c-note" id="photoNotice" role="status">写真は端末内で軽量化して使用します。共有リンクには含まれません。</p>
+        <div class="p-form__icon">
+          <label class="c-label" for="petIcon">写真がない場合のアイコン（任意）</label>
+          <div class="p-form__icon-options">
+            <select id="petIcon">
+              <option value="">アイコンなし</option>
+              <option value="dog">犬</option>
+              <option value="cat">猫</option>
+              <option value="paw">肉球</option>
+            </select>
+            <img id="iconPreview" class="p-form__icon-preview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="48" height="48" alt="" hidden>
+          </div>
+          <p class="c-note">写真を選んだ場合は写真を優先します。</p>
+        </div>
+
+        <p class="c-notice" id="formError" role="alert" hidden></p>
+        <button type="submit" class="c-button c-button--main" id="generate">シートを作る</button>
+        <p class="c-note" id="draftNotice" role="status" hidden>入力内容を変更しました。シートを作り直すと反映されます。</p>
+        <p class="c-note">入力内容は端末内で処理し、自動保存は行いません。アクセス状況やボタンの操作は計測しています。</p>
+      </form>
+
+      <section class="c-card p-sheet" id="sheet" aria-labelledby="sheetTitle" hidden>
+        <p id="sheetRestoreNotice" class="c-notice c-notice--success" role="status" hidden>共有リンクからシートを復元しました。再読み込みすると入力内容が消えるため、必要な場合は元の共有リンクを開き直してください。</p>
+        <div class="p-sheet__header">
+          <div class="p-sheet__identity">
+            <img class="p-sheet__photo" id="sheetPhoto" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" width="64" height="64" alt="ペットの写真" hidden>
+            <h2 id="sheetTitle" tabindex="-1">投薬チェックシート</h2>
+          </div>
+          <p class="p-sheet__meta" id="sheetMeta"></p>
+        </div>
+        <p class="c-note p-sheet__scroll-note" id="scrollNote" hidden>表は横にスクロールできます。</p>
+        <div class="p-sheet__table-wrap" id="sheetTable" role="region" aria-label="投薬チェック表" tabindex="0"></div>
+        <div class="p-sheet__print-tables" id="printTables"></div>
+        <div class="p-sheet__memo" id="sheetMemoWrap" hidden>
+          <strong>メモ</strong>
+          <div class="p-sheet__memo-lines" id="sheetMemo"></div>
+        </div>
+        <div class="p-sheet__actions">
+          <p class="c-note" id="sheetDraftNotice" hidden>表示中のシートには入力欄の変更内容がまだ反映されていません。</p>
+          <div class="p-sheet__print-setting">
+            <label class="c-label" for="printOrientation">用紙の向き（A4）</label>
+            <select id="printOrientation">
+              <option value="landscape" selected>横向き</option>
+              <option value="portrait">縦向き</option>
+            </select>
+          </div>
+          <button type="button" class="c-button c-button--print" id="printBtn">印刷する / PDFで保存する</button>
+          <button type="button" class="c-button c-button--add c-button--share" id="shareBtn">共有リンクをコピーする</button>
+          <p class="c-note" id="shareStatus" role="status" hidden></p>
+          <div class="p-form__other" id="manualShare" hidden>
+            <label class="c-label" for="manualShareUrl">共有リンク</label>
+            <input type="text" id="manualShareUrl" readonly>
+          </div>
+          <p class="c-note">印刷画面で「PDFとして保存」を選ぶと、PDFファイルとして保存できます。あげたら□にチェックを入れてください。担当した人のイニシャルを書く欄としても使えます。<br>共有リンクには写真を除いた表示中のシートの内容が含まれます。選択したアイコンも共有できます。リンクを知っている人は内容を見られます。リンクの履歴や送信先にも残ることがあるため、渡す相手は選んでください。</p>
+        </div>
+      </section>
+
+      <section class="p-promo">
+        <h2>記録をまとめて残したい方へ</h2>
+        <p>投薬だけでなく、通院・体調・引き継ぎ・防災までまとめた<br>「シニアペットケア記録セット」を用意しています。</p>
+        <!-- BOOTHの商品ページURL確定後、このテキストを商品へのリンクに変更する -->
+        <p class="p-promo__pending">BOOTHでの販売準備中</p>
+      </section>
+    </main>
+
+    <footer class="l-footer">
+      このツールは投薬の記録を助けるためのもので、獣医療の助言ではありません。<br>
+      お薬の量やあげ方は、かかりつけの獣医師の指示に従ってください。
+      <p class="l-footer__operator">
+        <span>制作・運営：栗原茜</span>
+        <a href="https://travelbaby.github.io/portfolio/" target="_blank" rel="noopener noreferrer">ポートフォリオ・お問い合わせ</a>
+      </p>
+      <details class="p-about">
+        <summary class="p-about__summary">利用案内</summary>
+        <div class="p-about__content">
+          <p>ペットの投薬管理や家族への引き継ぎに役立てていただけるよう、個人で開発・運営しています。</p>
+          <h2>入力データ・共有リンクについて</h2>
+          <p>入力内容と写真はブラウザ内で処理し、当ツールでは自動保存を行いません。写真は印刷用に軽量化して使用します。元の写真は変更されません。</p>
+          <p>共有リンクには写真を除いた入力内容が含まれ、暗号化されていません。共有する相手を選び、必要に応じて印刷やPDF保存をご利用ください。</p>
+          <h2>アクセス解析について</h2>
+          <p>サイトの利用状況を把握するため、Googleタグマネージャーを利用しています。シート作成・印刷・共有などの操作を計測します。</p>
+        </div>
+      </details>
+    </footer>
+  </div>
+</body>
+</html>
