@@ -1,8 +1,17 @@
 (() => {
   'use strict';
 
-  const TIMES = ['朝', '昼', '晩', '寝る前'];
+  const TIME_GROUPS = [
+    { label: '朝', times: ['朝食前', '朝', '朝食後'] },
+    { label: '昼', times: ['昼食前', '昼', '昼食後'] },
+    { label: '晩', times: ['夕食前', '晩', '夕食後'] },
+    { label: '寝る前', times: ['寝る前'] }
+  ];
+  const TIMES = TIME_GROUPS.flatMap((group) => group.times);
   const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+  const FREQUENCIES = { daily: '毎日', alternate: '1日おき', weekdays: '曜日指定', date: '日付指定' };
+  const DEFAULT_MEDICATION_PLAN = { frequency: 'daily', start: '', duration: null, weekdays: [], date: '' };
+  const MS_PER_DAY = 24 * 60 * 60 * 1000;
   // 28日は旧形式の共有リンクを復元するために対応を残す。
   const SUPPORTED_DAY_COUNTS = [7, 14, 21, 28];
   const THEMES = {
@@ -20,7 +29,7 @@
   };
   const MAX_SHARE_LENGTH = 16000;
   const MAX_PHOTO_DIMENSION = 768;
-  const PRINT_COLUMNS = { landscape: 8, portrait: 5 };
+  const PRINT_COLUMNS = { landscape: 5, portrait: 4 };
   const EMPTY_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
   const get = (id) => document.getElementById(id);
@@ -326,6 +335,35 @@
     });
   }
 
+  function collectMedicationPlan(row) {
+    const frequency = row.querySelector('.p-medication__frequency').value;
+    const duration = row.querySelector('.p-medication__duration').value.normalize('NFKC').trim();
+    const isDate = frequency === 'date';
+    return {
+      frequency,
+      start: isDate ? '' : row.querySelector('.p-medication__start').value,
+      duration: isDate || !duration ? null : /^\d+$/.test(duration) ? Number(duration) : NaN,
+      weekdays: frequency === 'weekdays'
+        ? [...row.querySelectorAll('.p-medication__weekdays input:checked')].map((checkbox) => Number(checkbox.value))
+        : [],
+      date: isDate ? row.querySelector('.p-medication__date').value : ''
+    };
+  }
+
+  function updateMedicationPlanFields(row) {
+    const plan = collectMedicationPlan(row);
+    row.querySelector('.p-medication__weekdays').hidden = plan.frequency !== 'weekdays';
+    row.querySelector('.p-medication__date-wrap').hidden = plan.frequency !== 'date';
+    row.querySelector('.p-medication__period').hidden = plan.frequency === 'date';
+
+    const parts = [FREQUENCIES[plan.frequency]];
+    if (plan.weekdays.length) parts.push(plan.weekdays.map((day) => WEEKDAYS[day]).join('・'));
+    if (plan.date) parts.push(plan.date.replace(/-/g, '/'));
+    if (plan.start) parts.push('開始日指定');
+    if (Number.isSafeInteger(plan.duration) && plan.duration > 0) parts.push(plan.duration + '日間');
+    row.querySelector('.p-medication__summary').textContent = '詳細設定（' + parts.join('・') + '）';
+  }
+
   function addMedication(data, focus = false) {
     const row = template.content.firstElementChild.cloneNode(true);
     medicationId += 1;
@@ -340,11 +378,20 @@
     if (data) {
       name.value = data.name;
       amount.value = data.amount;
-      row.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
+      row.querySelectorAll('.p-medication__times input').forEach((checkbox) => {
         checkbox.checked = data.times.includes(checkbox.value);
+      });
+      const plan = data.plan || DEFAULT_MEDICATION_PLAN;
+      row.querySelector('.p-medication__frequency').value = plan.frequency;
+      row.querySelector('.p-medication__start').value = plan.start;
+      row.querySelector('.p-medication__duration').value = plan.duration ?? '';
+      row.querySelector('.p-medication__date').value = plan.date;
+      row.querySelectorAll('.p-medication__weekdays input').forEach((checkbox) => {
+        checkbox.checked = plan.weekdays.includes(Number(checkbox.value));
       });
     }
 
+    updateMedicationPlanFields(row);
     meds.appendChild(row);
     renumberMedications();
     if (focus) name.focus();
@@ -370,7 +417,7 @@
 
   function collectState() {
     return {
-      version: 1,
+      version: 2,
       name: get('petName').value.trim(),
       type: get('petType').value,
       typeOther: get('petType').value === 'その他' ? get('petTypeOther').value.trim() : '',
@@ -383,7 +430,8 @@
       meds: [...meds.children].map((row) => ({
         name: row.querySelector('.p-medication__name').value.trim(),
         amount: row.querySelector('.p-medication__amount').value.trim(),
-        times: [...row.querySelectorAll('input[type="checkbox"]:checked')].map((checkbox) => checkbox.value)
+        times: [...row.querySelectorAll('.p-medication__times input:checked')].map((checkbox) => checkbox.value),
+        plan: collectMedicationPlan(row)
       }))
     };
   }
@@ -423,6 +471,64 @@
     get('sheetDraftNotice').hidden = !generatedState;
   }
 
+  function isPlanDate(value) {
+    return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Boolean(parseDate(value));
+  }
+
+  function getPlanError(plan) {
+    if (plan.frequency === 'date' && !isPlanDate(plan.date)) {
+      return { field: '.p-medication__date', message: '投薬する日付を選んでください。' };
+    }
+    if (plan.frequency === 'weekdays' && !plan.weekdays.length) {
+      return { field: '.p-medication__weekdays input', message: '投薬する曜日を1つ以上選んでください。' };
+    }
+    if (plan.start && !isPlanDate(plan.start)) {
+      return { field: '.p-medication__start', message: 'この薬の開始日を確認してください。' };
+    }
+    if (plan.duration !== null && (!Number.isSafeInteger(plan.duration) || plan.duration < 1)) {
+      return { field: '.p-medication__duration', message: '投薬期間は1以上の整数で入力してください。' };
+    }
+    return null;
+  }
+
+  function validateMedicationPlans(state, schedule) {
+    for (let index = 0; index < state.meds.length; index += 1) {
+      const plan = state.meds[index].plan;
+      const row = meds.children[index];
+      const activeDateField = row.querySelector(plan.frequency === 'date' ? '.p-medication__date' : '.p-medication__start');
+      const error = activeDateField.validity.badInput
+        ? { field: plan.frequency === 'date' ? '.p-medication__date' : '.p-medication__start', message: '日付を確認してください。' }
+        : getPlanError(plan);
+      if (error) {
+        row.querySelector('.p-medication__details').open = true;
+        return showError('お薬 ' + (index + 1) + '：' + error.message, row.querySelector(error.field));
+      }
+      if (!schedule.start && (plan.frequency === 'weekdays' || plan.frequency === 'date' || plan.start)) {
+        return showError('曜日や日付を指定したお薬があるため、シートの開始日を入力してください。', get('startDate'));
+      }
+      if (plan.frequency === 'date') {
+        const date = parseDate(plan.date);
+        if (date < schedule.start || date > schedule.end) {
+          row.querySelector('.p-medication__details').open = true;
+          return showError('お薬 ' + (index + 1) + '：投薬日がシートの期間外です。', activeDateField);
+        }
+      }
+    }
+    return true;
+  }
+
+  // 投薬開始日を基準に、暦日ごとの投薬の有無を判定する。
+  function isMedicationScheduled(plan, date, index, scheduleStart) {
+    if (plan.frequency === 'date') return date.getTime() === parseDate(plan.date).getTime();
+
+    const start = plan.start ? parseDate(plan.start) : scheduleStart;
+    const elapsed = start ? (date.getTime() - start.getTime()) / MS_PER_DAY : index;
+    if (elapsed < 0 || (plan.duration !== null && elapsed >= plan.duration)) return false;
+    if (plan.frequency === 'alternate') return elapsed % 2 === 0;
+    if (plan.frequency === 'weekdays') return plan.weekdays.includes(date.getUTCDay());
+    return true;
+  }
+
   function createCell(row, tag, content, className) {
     const cell = document.createElement(tag);
     cell.textContent = content;
@@ -434,7 +540,20 @@
   // 入力値をHTMLとして解釈させず、すべてテキストとして出力する。
   function createTable(schedule, columns, printContext = '') {
     const table = document.createElement('table');
-    table.className = 'p-sheet__table';
+    table.className = 'p-sheet__table p-sheet__table--generated';
+    table.style.setProperty('--medication-column-count', columns.length);
+
+    // 列数に合わせて、日付・投薬欄・体調メモの幅を調整する。
+    const colgroup = document.createElement('colgroup');
+    const dateColumn = document.createElement('col');
+    dateColumn.className = 'p-sheet__col--date';
+    const medicationColumns = document.createElement('col');
+    medicationColumns.className = 'p-sheet__col--medication';
+    medicationColumns.span = columns.length;
+    const memoColumn = document.createElement('col');
+    colgroup.append(dateColumn, medicationColumns, memoColumn);
+    table.appendChild(colgroup);
+
     const thead = table.createTHead();
     if (printContext) {
       // 印刷で改ページされても、ペット名と期間が見出しと一緒に繰り返される。
@@ -446,19 +565,9 @@
     createCell(header, 'th', '日付').scope = 'col';
 
     columns.forEach((column) => {
-      const heading = createCell(header, 'th', '');
+      const heading = createCell(header, 'th', column.time);
       heading.scope = 'col';
-      const time = document.createElement('span');
-      time.className = 'p-sheet__time';
-      time.textContent = column.time;
-      heading.appendChild(time);
-      const medication = document.createElement('span');
-      medication.className = 'p-sheet__med-name';
-      medication.textContent = [column.name, column.name && column.amount ? '（' + column.amount + '）' : column.amount].join('');
-      heading.appendChild(medication);
-      if (!column.time && !column.name && !column.amount) {
-        heading.setAttribute('aria-label', '記入用の投薬欄');
-      }
+      if (!column.time) heading.setAttribute('aria-label', '時間記入欄');
     });
     createCell(header, 'th', '体調メモ').scope = 'col';
 
@@ -467,11 +576,47 @@
       const date = schedule.start ? addDays(schedule.start, index) : null;
       const row = body.insertRow();
       const label = date ? (date.getUTCMonth() + 1) + '/' + date.getUTCDate() +
-        '（' + WEEKDAYS[date.getUTCDay()] + '）' : '';
+        ' (' + WEEKDAYS[date.getUTCDay()] + ')' : '';
       const dateCell = createCell(row, 'th', label);
       dateCell.scope = 'row';
       if (!date) dateCell.setAttribute('aria-label', '日付記入欄 ' + (index + 1));
-      columns.forEach(() => createCell(row, 'td', '□', 'p-sheet__check'));
+      columns.forEach((column) => {
+        const cell = createCell(row, 'td', '', 'p-sheet__check');
+        const list = document.createElement('ul');
+        list.className = 'p-sheet__check-list';
+        list.setAttribute('role', 'list');
+
+        column.medications.forEach((medication) => {
+          const item = document.createElement('li');
+          item.className = 'p-sheet__check-item';
+          const active = isMedicationScheduled(medication.plan, date, index, schedule.start);
+          if (!active) item.classList.add('p-sheet__check-item--inactive');
+          const box = document.createElement('span');
+          box.className = 'p-sheet__check-box';
+          box.textContent = active ? '□' : '―';
+          if (!active) box.setAttribute('aria-label', '投薬予定なし');
+          item.appendChild(box);
+
+          const name = medication.name && medication.amount
+            ? medication.name + ' (' + medication.amount + ')'
+            : medication.name || medication.amount;
+          if (medication.meal || name) {
+            const text = document.createElement('span');
+            if (medication.meal === '食前' && active) {
+              const meal = document.createElement('mark');
+              meal.className = 'p-sheet__meal--before';
+              meal.textContent = medication.meal;
+              text.appendChild(meal);
+              if (name) text.append(' ' + name);
+            } else {
+              text.textContent = [medication.meal, name].filter(Boolean).join(' ');
+            }
+            item.appendChild(text);
+          }
+          list.appendChild(item);
+        });
+        cell.appendChild(list);
+      });
       createCell(row, 'td', '');
     }
 
@@ -479,12 +624,24 @@
   }
 
   function getColumns(state) {
-    // 時間を選択していない薬にも、時間を手書きできる列を作る。
-    const columns = state.meds.flatMap((medication) =>
-      (medication.times.length ? medication.times : ['']).map((time) =>
-        ({ time, name: medication.name, amount: medication.amount }))
-    );
-    return columns.length ? columns : [{ time: '', name: '', amount: '' }];
+    // 同じ時間帯の薬をまとめ、食前・食後も薬ごとにチェックできるようにする。
+    const columns = TIME_GROUPS.map((group) => ({
+      time: group.label,
+      medications: group.times.flatMap((time) => state.meds
+        .filter((medication) => medication.times.includes(time))
+        .map((medication) => ({
+          name: medication.name,
+          amount: medication.amount,
+          plan: medication.plan,
+          meal: time === group.label ? '' : time.slice(-2)
+        })))
+    })).filter((column) => column.medications.length);
+
+    // 時間未指定の薬は、見出しに時間を手書きできる列を個別に作る。
+    state.meds.filter((medication) => !medication.times.length).forEach((medication) => {
+      columns.push({ time: '', medications: [medication] });
+    });
+    return columns.length ? columns : [{ time: '', medications: [{ name: '', amount: '', plan: DEFAULT_MEDICATION_PLAN }] }];
   }
 
   function renderPrintTables(state, schedule, columns) {
@@ -500,10 +657,11 @@
     for (let index = 0; index < columns.length; index += limit) {
       const group = document.createElement('div');
       group.className = 'p-sheet__print-group';
+      const groupColumns = columns.slice(index, index + limit);
       const printContext = groupCount > 1
         ? context + ' ／ 投薬欄 ' + (Math.floor(index / limit) + 1) + '/' + groupCount
-        : schedule.days > 14 ? context : '';
-      group.appendChild(createTable(schedule, columns.slice(index, index + limit), printContext));
+        : schedule.days > 14 || groupColumns.some((column) => column.medications.length > 2) ? context : '';
+      group.appendChild(createTable(schedule, groupColumns, printContext));
       printTables.appendChild(group);
     }
   }
@@ -535,6 +693,7 @@
     if (!schedule) {
       return showError('開始日を確認してください。カレンダーで選ぶか、空欄にして手書き用のシートを作れます。', get('startDate'));
     }
+    if (!validateMedicationPlans(state, schedule)) return false;
     setDatePickerOpen(false);
 
     const type = state.type === 'その他' ? state.typeOther || state.type : state.type;
@@ -548,6 +707,8 @@
     sheetPhoto.alt = photoData ? 'ペットの写真' : '';
     setPhoto(sheetPhoto, photoData || PET_ICONS[state.icon] || '');
     sheet.dataset.orientation = state.orientation;
+    get('scheduleNote').hidden = !state.meds.some(({ plan }) =>
+      plan.frequency !== 'daily' || plan.start || plan.duration !== null);
     renderTables(state, schedule);
 
     generatedState = state;
@@ -575,6 +736,19 @@
     return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
+  function isValidSharedPlan(plan) {
+    if (!plan || typeof plan !== 'object' || Array.isArray(plan) ||
+        !Object.hasOwn(FREQUENCIES, plan.frequency) ||
+        typeof plan.start !== 'string' || typeof plan.date !== 'string' ||
+        !Array.isArray(plan.weekdays) ||
+        !plan.weekdays.every((day) => Number.isInteger(day) && day >= 0 && day <= 6)) return false;
+
+    if (plan.frequency === 'date' && (plan.start || plan.duration !== null)) return false;
+    if (plan.frequency !== 'date' && plan.date) return false;
+    if (plan.frequency !== 'weekdays' && plan.weekdays.length) return false;
+    return !getPlanError(plan);
+  }
+
   function decodeState(encoded) {
     if (!encoded || encoded.length > MAX_SHARE_LENGTH || !/^[A-Za-z0-9_-]+$/.test(encoded)) {
       throw new Error('Invalid share data');
@@ -586,7 +760,7 @@
 
     // URL内の値は信頼せず、旧形式を含め構造を検証する。
     if (!state || typeof state !== 'object' || Array.isArray(state) ||
-        (state.version !== undefined && state.version !== 1) ||
+        (state.version !== undefined && state.version !== 1 && state.version !== 2) ||
         !['name', 'type', 'typeOther', 'start', 'memo'].every((key) => typeof state[key] === 'string') ||
         !['', '犬', '猫', 'その他'].includes(state.type) ||
         (state.days !== 'month' && !SUPPORTED_DAY_COUNTS.includes(Number(state.days))) ||
@@ -594,7 +768,8 @@
         !state.meds.every((medication) =>
           medication && typeof medication.name === 'string' &&
           typeof medication.amount === 'string' && Array.isArray(medication.times) &&
-          medication.times.every((time) => TIMES.includes(time)))) {
+          medication.times.every((time) => TIMES.includes(time)) &&
+          (state.version === 2 ? isValidSharedPlan(medication.plan) : medication.plan === undefined))) {
       throw new Error('Invalid share structure');
     }
 
@@ -602,7 +777,7 @@
       Object.keys(THEMES).find((key) => THEMES[key] === state.theme?.accent);
 
     return {
-      version: 1,
+      version: 2,
       name: state.name,
       type: state.type,
       typeOther: state.typeOther,
@@ -615,7 +790,8 @@
       meds: state.meds.map((medication) => ({
         name: medication.name,
         amount: medication.amount,
-        times: TIMES.filter((time) => medication.times.includes(time))
+        times: TIMES.filter((time) => medication.times.includes(time)),
+        plan: state.version === 2 ? medication.plan : DEFAULT_MEDICATION_PLAN
       }))
     };
   }
@@ -701,7 +877,7 @@
       successNotice.hidden = false;
       sheet.scrollIntoView();
     } else {
-      notice.textContent = '共有リンクを復元しました。開始日を確認して、シートを作成してください。';
+      notice.textContent = '共有リンクを復元しました。入力内容を確認して、シートを作成してください。';
       notice.hidden = false;
     }
   }
@@ -850,6 +1026,12 @@
     renumberMedications();
     markDraftChanged();
     (next?.querySelector('.p-medication__name') || get('addMed')).focus();
+  });
+
+  meds.addEventListener('change', (event) => {
+    if (event.target.closest('.p-medication__settings')) {
+      updateMedicationPlanFields(event.target.closest('.p-medication'));
+    }
   });
 
   get('petType').addEventListener('change', () => updatePetType(true));
